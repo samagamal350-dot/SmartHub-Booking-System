@@ -1,0 +1,266 @@
+class Location:
+    def __init__(self, city, building, room_number):
+        if city is None or city.strip() == "":
+            raise ValueError("City cannot be empty or whitespace.")
+        if building is None or building.strip() == "":
+            raise ValueError("Building cannot be empty or whitespace.")
+        if room_number <= 0:
+            raise ValueError("Room number must be greater than 0.")
+
+        self.city = city.strip()
+        self.building = building.strip()
+        self.room_number = room_number
+
+    def get_full_location(self):
+        return f"Room {self.room_number}, {self.building}, {self.city}"
+
+
+class Booking:
+    def __init__(self, booking_code, client_name, hours, hourly_rate, location):
+        if booking_code is None or booking_code.strip() == "":
+            raise ValueError("Booking code cannot be empty or whitespace.")
+        if location is None:
+            raise ValueError("Location cannot be empty.")
+
+        self.__booking_code = booking_code.strip()
+        self.__client_name = ""
+        self.__hours = 0
+        self.__hourly_rate = 0
+
+        self.set_client_name(client_name)
+        self.set_hours(hours)
+        self.__set_hourly_rate(hourly_rate)
+        self.location = location
+
+    def get_booking_code(self):
+        return self.__booking_code
+
+    def get_client_name(self):
+        return self.__client_name
+
+    def set_client_name(self, client_name):
+        if client_name is None or client_name.strip() == "":
+            raise ValueError("Client name cannot be empty or whitespace.")
+        self.__client_name = client_name.strip()
+
+    def get_hours(self):
+        return self.__hours
+
+    def set_hours(self, hours):
+        if hours <= 0:
+            raise ValueError("Hours must be greater than 0.")
+        self.__hours = hours
+
+    def get_hourly_rate(self):
+        return self.__hourly_rate
+
+    def __set_hourly_rate(self, hourly_rate):
+        if hourly_rate <= 0:
+            raise ValueError("Hourly rate must be greater than 0.")
+        self.__hourly_rate = hourly_rate
+
+    def update_hourly_rate(self, new_rate):
+        if new_rate > 0:
+            self.__set_hourly_rate(new_rate)
+
+    def get_estimated_total(self):
+        return self.__hourly_rate + (self.__hours * 20)
+
+    def _print_common_info(self):
+        print(f"Booking Code : {self.__booking_code}")
+        print(f"Client Name  : {self.__client_name}")
+        print(f"Hours        : {self.__hours} hrs")
+        print(f"Hourly Rate  : {self.__hourly_rate} EGP")
+        print(f"Location     : {self.location.get_full_location()}")
+
+    def print_booking(self):
+        self._print_common_info()
+        print(f"Estimated Total: {self.get_estimated_total()} EGP")
+
+
+class DeskBooking(Booking):
+    def __init__(self, booking_code, client_name, hours, hourly_rate, location):
+        super().__init__(booking_code, client_name, hours, hourly_rate, location)
+
+    def print_booking(self):
+        print("Desk Booking")
+        super().print_booking()
+
+
+class MeetingRoomBooking(Booking):
+    def __init__(self, booking_code, client_name, hours, hourly_rate, location, equipment_fee):
+        super().__init__(booking_code, client_name, hours, hourly_rate, location)
+        self.__equipment_fee = 0
+        self.set_equipment_fee(equipment_fee)
+
+    def get_equipment_fee(self):
+        return self.__equipment_fee
+
+    def set_equipment_fee(self, equipment_fee):
+        if equipment_fee < 0:
+            raise ValueError("Equipment fee must be greater than or equal to 0.")
+        self.__equipment_fee = equipment_fee
+
+    def get_estimated_total(self):
+        return self.get_hourly_rate() + (self.get_hours() * 20) + self.__equipment_fee
+
+    def print_booking(self):
+        print("Meeting Room Booking")
+        self._print_common_info()
+        print(f"Equipment Fee  : {self.__equipment_fee} EGP")
+        print(f"Estimated Total: {self.get_estimated_total()} EGP")
+
+
+class EventHallBooking(Booking):
+    def __init__(self, booking_code, client_name, hours, hourly_rate, location, host_country, catering_fee):
+        super().__init__(booking_code, client_name, hours, hourly_rate, location)
+        self.__host_country = ""
+        self.__catering_fee = 0
+        self.set_host_country(host_country)
+        self.set_catering_fee(catering_fee)
+
+    def get_host_country(self):
+        return self.__host_country
+
+    def set_host_country(self, host_country):
+        if host_country is None or host_country.strip() == "":
+            raise ValueError("Host country cannot be null, empty, or whitespace.")
+        self.__host_country = host_country.strip()
+
+    def get_catering_fee(self):
+        return self.__catering_fee
+
+    def set_catering_fee(self, catering_fee):
+        if catering_fee < 0:
+            raise ValueError("Catering fee must be greater than or equal to 0.")
+        self.__catering_fee = catering_fee
+
+    def get_estimated_total(self):
+        return self.get_hourly_rate() + (self.get_hours() * 20) + self.__catering_fee
+
+    def print_booking(self):
+        print("Event Hall Booking")
+        self._print_common_info()
+        print(f"Host Country : {self.__host_country}")
+        print(f"Catering Fee : {self.__catering_fee} EGP")
+        print(f"Estimated Total: {self.get_estimated_total()} EGP")
+
+
+class HubBranch:
+    def __init__(self, branch_name):
+        self.__branch_name = ""
+        self.set_branch_name(branch_name)
+        self.__bookings = [None] * 20
+
+    def get_branch_name(self):
+        return self.__branch_name
+
+    def set_branch_name(self, branch_name):
+        if branch_name is None or branch_name.strip() == "":
+            raise ValueError("Branch name cannot be empty or whitespace.")
+        self.__branch_name = branch_name.strip()
+
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            if 0 <= key < len(self.__bookings):
+                return self.__bookings[key]
+            return None
+        elif isinstance(key, str):
+            for booking in self.__bookings:
+                if booking is not None and booking.get_booking_code().lower() == key.strip().lower():
+                    return booking
+            return None
+        return None
+
+    def __setitem__(self, index, value):
+        if isinstance(index, int) and 0 <= index < len(self.__bookings):
+            self.__bookings[index] = value
+
+    def add_booking(self, booking):
+        if booking is None:
+            return False
+        for i in range(len(self.__bookings)):
+            if self.__bookings[i] is None:
+                self.__bookings[i] = booking
+                return True
+        return False
+
+    def remove_booking(self, booking_code):
+        if booking_code is None or booking_code.strip() == "":
+            return False
+        for i in range(len(self.__bookings)):
+            if self.__bookings[i] is not None and self.__bookings[i].get_booking_code().lower() == booking_code.strip().lower():
+                self.__bookings[i] = None
+                return True
+        return False
+
+    def print_all_bookings(self):
+        print(f"\nHub Branch {self.__branch_name}")
+        print("-" * 35)
+        for booking in self.__bookings:
+            if booking is not None:
+                booking.print_booking()
+                print()
+
+
+def read_base_booking_data():
+    booking_code = input("Booking Code: ")
+    client_name = input("Client Name: ")
+    hours = float(input("Hours: "))
+    hourly_rate = float(input("Hourly Rate: "))
+    city = input("City: ")
+    building = input("Building: ")
+    room_number = int(input("Room Number: "))
+
+    location = Location(city, building, room_number)
+    return booking_code, client_name, hours, hourly_rate, location
+
+
+def main():
+    branch_name = input("Enter Hub Branch Name: ")
+    branch = HubBranch(branch_name)
+
+    print("\n--- Enter Desk Booking Data ---")
+    code1, name1, hrs1, rate1, loc1 = read_base_booking_data()
+    desk = DeskBooking(code1, name1, hrs1, rate1, loc1)
+
+    print("\n--- Enter Meeting Room Booking Data ---")
+    code2, name2, hrs2, rate2, loc2 = read_base_booking_data()
+    equipment_fee = float(input("Equipment Fee: "))
+    meeting = MeetingRoomBooking(code2, name2, hrs2, rate2, loc2, equipment_fee)
+
+    print("\n--- Enter Event Hall Booking Data ---")
+    code3, name3, hrs3, rate3, loc3 = read_base_booking_data()
+    country = input("Host Country: ")
+    catering_fee = float(input("Catering Fee: "))
+    event = EventHallBooking(code3, name3, hrs3, rate3, loc3, country, catering_fee)
+
+    print()
+    if branch.add_booking(desk):
+        print("Booking Added Successfully.")
+    if branch.add_booking(meeting):
+        print("Booking Added Successfully.")
+    if branch.add_booking(event):
+        print("Booking Added Successfully.")
+
+    branch.print_all_bookings()
+
+    search_code = input("Enter a booking code to search: ")
+    found_booking = branch[search_code]
+    if found_booking is not None:
+        print("\nBooking Found:")
+        found_booking.print_booking()
+    else:
+        print("Booking not found.")
+
+    remove_code = input("\nEnter a booking code to remove: ")
+    if branch.remove_booking(remove_code):
+        print("Booking removed successfully.")
+    else:
+        print("Booking not found.")
+
+    branch.print_all_bookings()
+
+
+if __name__ == "__main__":
+    main()
